@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>เกมแยกขยะ</title>
+
+<style>
+body{
+    font-family:"Segoe UI",sans-serif;
+    margin:0;
+    background:linear-gradient(135deg,#a1c4fd,#c2e9fb);
+    text-align:center;
+}
+h1{
+    margin:0;
+    padding:18px;
+    color:white;
+    background:linear-gradient(90deg,#0d6efd,#00c6ff);
+    letter-spacing:1px;
+}
+.container{
+    max-width:450px;
+    margin:auto;
+    padding:15px;
+}
+.info{
+    background:white;
+    border-radius:15px;
+    padding:12px;
+    margin-top:15px;
+    font-size:16px;
+    box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+.card{
+    width:260px;
+    height:260px;
+    margin:25px auto;
+    background:white;
+    border-radius:25px;
+    box-shadow:0 12px 25px rgba(0,0,0,.25);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:90px;
+    animation:pop .3s;
+}
+@keyframes pop{
+    from{transform:scale(.7);opacity:0}
+    to{transform:scale(1);opacity:1}
+}
+.piles{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px;
+}
+.pile{
+    padding:18px;
+    border-radius:18px;
+    color:white;
+    font-weight:bold;
+    font-size:18px;
+    cursor:pointer;
+    transition:.2s;
+    box-shadow:0 6px 12px rgba(0,0,0,.2);
+}
+.pile:hover{transform:scale(1.05);}
+#wet{background:#2ecc71;}
+#recycle{background:#3498db;}
+#danger{background:#e74c3c;}
+#general{background:#7f8c8d;}
+
+#result{
+    font-size:18px;
+    margin-top:10px;
+    font-weight:bold;
+}
+#end{
+    font-size:22px;
+    margin-top:10px;
+}
+button{
+    margin-top:15px;
+    padding:12px 28px;
+    font-size:16px;
+    border:none;
+    border-radius:25px;
+    background:linear-gradient(90deg,#0d6efd,#00c6ff);
+    color:white;
+    cursor:pointer;
+    box-shadow:0 6px 12px rgba(0,0,0,.25);
+}
+button:hover{opacity:.9;}
+</style>
+</head>
+
+<body>
+
+<h1>🗑️ เกมแยกขยะ</h1>
+
+<div class="container">
+
+<div class="info">
+⏱️ เวลา: <span id="time">120</span> วินาที |
+✅ คะแนน: <span id="score">0</span>/40
+</div>
+
+<div class="card" id="card"></div>
+
+<div class="piles">
+    <div class="pile" id="wet" onclick="choose('เปียก')">🟢 เปียก</div>
+    <div class="pile" id="recycle" onclick="choose('รีไซเคิล')">🔵 รีไซเคิล</div>
+    <div class="pile" id="danger" onclick="choose('อันตราย')">🔴 อันตราย</div>
+    <div class="pile" id="general" onclick="choose('ทั่วไป')">⚫ ทั่วไป</div>
+</div>
+
+<p id="result"></p>
+<div id="end"></div>
+
+<button onclick="restart()">🔁 เริ่มใหม่</button>
+
+</div>
+
+<audio id="correct" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA="></audio>
+<audio id="wrong" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA="></audio>
+
+<script>
+let wastes=[
+/* เปียก */{emoji:"🍌",type:"เปียก"},{emoji:"🍉",type:"เปียก"},
+{emoji:"🍗",type:"เปียก"},{emoji:"🍚",type:"เปียก"},
+{emoji:"🍎",type:"เปียก"},{emoji:"🥭",type:"เปียก"},
+{emoji:"🍜",type:"เปียก"},{emoji:"🍕",type:"เปียก"},
+{emoji:"🥥",type:"เปียก"},{emoji:"🍞",type:"เปียก"},
+/* รีไซเคิล */{emoji:"🥤",type:"รีไซเคิล"},{emoji:"🍾",type:"รีไซเคิล"},
+{emoji:"🥫",type:"รีไซเคิล"},{emoji:"📦",type:"รีไซเคิล"},
+{emoji:"🧃",type:"รีไซเคิล"},{emoji:"🧴",type:"รีไซเคิล"},
+{emoji:"🗞️",type:"รีไซเคิล"},{emoji:"🪣",type:"รีไซเคิล"},
+{emoji:"🪟",type:"รีไซเคิล"},{emoji:"🧯",type:"รีไซเคิล"},
+/* อันตราย */{emoji:"🔋",type:"อันตราย"},{emoji:"💉",type:"อันตราย"},
+{emoji:"🪫",type:"อันตราย"},{emoji:"🧪",type:"อันตราย"},
+{emoji:"🧫",type:"อันตราย"},{emoji:"☣️",type:"อันตราย"},
+{emoji:"⚠️",type:"อันตราย"},{emoji:"🧯",type:"อันตราย"},
+{emoji:"🪓",type:"อันตราย"},{emoji:"🧴",type:"อันตราย"},
+/* ทั่วไป */{emoji:"🧻",type:"ทั่วไป"},{emoji:"🍬",type:"ทั่วไป"},
+{emoji:"📄",type:"ทั่วไป"},{emoji:"🎈",type:"ทั่วไป"},
+{emoji:"🧦",type:"ทั่วไป"},{emoji:"🧢",type:"ทั่วไป"},
+{emoji:"🎒",type:"ทั่วไป"},{emoji:"🩴",type:"ทั่วไป"},
+{emoji:"🪀",type:"ทั่วไป"},{emoji:"🪑",type:"ทั่วไป"}
+];
+
+let i,score,time,timer,gameOver;
+
+function shuffle(){wastes.sort(()=>Math.random()-0.5);}
+
+function newCard(){
+    i++;
+    document.getElementById("card").innerText=wastes[i].emoji;
+}
+
+function choose(type){
+    if(gameOver) return;
+    if(type===wastes[i].type){
+        score++;
+        correct.play();
+        result.innerText="✅ ถูกต้อง!";
+        result.style.color="green";
+    }else{
+        wrong.play();
+        result.innerText="❌ ผิด!";
+        result.style.color="red";
+    }
+    scoreSpan.innerText=score;
+    if(i>=39) win(); else newCard();
+}
+
+function win(){
+    gameOver=true;
+    clearInterval(timer);
+    end.innerHTML="🏆 <b>ชนะแล้ว!</b>";
+}
+
+function lose(){
+    gameOver=true;
+    end.innerHTML="❌ <b>แพ้ (หมดเวลา)</b>";
+}
+
+function start(){
+    timer=setInterval(()=>{
+        time--;
+        timeSpan.innerText=time;
+        if(time<=0&&!gameOver){clearInterval(ti
